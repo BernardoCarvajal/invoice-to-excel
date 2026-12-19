@@ -113,24 +113,6 @@ def test_cli_writes_excel_sheets_and_json_report(tmp_path: Path):
     assert report["error_count"] == 1
 
 
-def test_cli_exit_codes_for_missing_dir_and_all_failed(tmp_path: Path):
-    assert main([str(tmp_path / "missing")]) == 2
-
-    fail_dir = tmp_path / "all_bad"
-    fail_dir.mkdir()
-    (fail_dir / "bad.pdf").write_bytes(b"corrupt")
-    assert main([str(fail_dir), "--output", str(tmp_path / "x.xlsx")]) == 1
-
-
-def test_examples_sample_pdfs_parse_cleanly():
-    examples_dir = Path(__file__).resolve().parent.parent / "examples"
-    invoices, errors = process_folder(examples_dir)
-    assert errors == []
-    assert len(invoices) >= 2
-    assert invoices[0].gstin == "29ABCDE1234F1Z5"
-    assert invoices[0].total == 4720.0
-
-
 def test_recursive_cli_distinguishes_invoices_in_month_folders(tmp_path):
     root = tmp_path / "archive"
     for folder in (root, root / "2026" / "01", root / "2026" / "02"):
@@ -152,3 +134,21 @@ def test_recursive_cli_distinguishes_invoices_in_month_folders(tmp_path):
     assert wb["Errors"]["A2"].value == "2026/02/bad.pdf"
     wb.close()
     assert json.loads(report.read_text())["errors"][0]["file_name"] == "2026/02/bad.pdf"
+
+
+def test_cli_exit_codes_for_missing_dir_and_all_failed(tmp_path: Path):
+    assert main([str(tmp_path / "missing")]) == 2
+
+    fail_dir = tmp_path / "all_bad"
+    fail_dir.mkdir()
+    (fail_dir / "bad.pdf").write_bytes(b"corrupt")
+    assert main([str(fail_dir), "--output", str(tmp_path / "x.xlsx")]) == 1
+
+
+def test_examples_sample_pdfs_parse_cleanly():
+    examples_dir = Path(__file__).resolve().parent.parent / "examples"
+    invoices, errors = process_folder(examples_dir)
+    assert errors == []
+    assert len(invoices) >= 2
+    assert invoices[0].gstin == "29ABCDE1234F1Z5"
+    assert invoices[0].total == 4720.0
